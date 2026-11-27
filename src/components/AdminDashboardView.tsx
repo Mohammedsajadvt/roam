@@ -40,7 +40,6 @@ import {
   VehicleCategory,
   VehicleStatus,
 } from "@/lib/types";
-import { INDIAN_BRANCHES } from "@/lib/indian-seed";
 import AdminLoginGate from "./AdminLoginGate";
 import AdminNewBookingModal from "./AdminNewBookingModal";
 import AdminVehicleModal from "./AdminVehicleModal";
@@ -71,7 +70,6 @@ export default function AdminDashboardView() {
     deleteVehicle,
     addCustomer,
     toggleCustomerKyc,
-    seedFirestoreNow,
     dropAllBookings,
     logout,
   } = useRoamStore();
@@ -195,7 +193,16 @@ export default function AdminDashboardView() {
     (b) => b.returnDate === today && b.status !== "Completed" && b.status !== "Cancelled"
   ).length;
 
-  const branchOptions = branches.length > 0 ? branches : INDIAN_BRANCHES;
+  const branchOptions = useMemo(() => {
+    const map = new Map<string, { id: string; city: string }>();
+    branches.forEach((b) => map.set(b.city, { id: b.id, city: b.city }));
+    vehicles.forEach((v) => {
+      if (v.city && !map.has(v.city)) {
+        map.set(v.city, { id: `city-${v.city}`, city: v.city });
+      }
+    });
+    return Array.from(map.values());
+  }, [branches, vehicles]);
 
   // Dynamic Revenue Chart Data (7 days or 30-day weekly buckets)
   const revenueBars = useMemo(() => {
@@ -1701,7 +1708,7 @@ export default function AdminDashboardView() {
                 <h2 className="text-[16px] font-semibold text-[#192e27]">
                   Indian Tariff &amp; GST Settings
                 </h2>
-                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-[11px] font-medium text-[#6b7871]">
                       GST Rate (%)
@@ -1709,9 +1716,10 @@ export default function AdminDashboardView() {
                     <input
                       type="number"
                       value={settings.gstPercent}
-                      onChange={(e) =>
-                        updateSettings({ gstPercent: Number(e.target.value) })
-                      }
+                      onChange={(e) => {
+                        updateSettings({ gstPercent: Number(e.target.value) });
+                        setSettingsNotice("Updated GST rate.");
+                      }}
                       className="w-full rounded-[9px] border border-[#dfe5de] px-3 py-2 text-[13px]"
                     />
                   </div>
@@ -1722,26 +1730,12 @@ export default function AdminDashboardView() {
                     <input
                       type="number"
                       value={settings.doorstepFee}
-                      onChange={(e) =>
-                        updateSettings({ doorstepFee: Number(e.target.value) })
-                      }
+                      onChange={(e) => {
+                        updateSettings({ doorstepFee: Number(e.target.value) });
+                        setSettingsNotice("Updated doorstep delivery fee.");
+                      }}
                       className="w-full rounded-[9px] border border-[#dfe5de] px-3 py-2 text-[13px]"
                     />
-                  </div>
-                  <div className="flex items-end">
-                    <button
-                      type="button"
-                      disabled={!firebaseConnected}
-                      onClick={async () => {
-                        await seedFirestoreNow();
-                        setSettingsNotice(
-                          "Imported starter Indian fleet & bookings."
-                        );
-                      }}
-                      className="h-[40px] w-full rounded-[9px] bg-[#f0f3ee] text-[13px] font-semibold text-[#194c3b] disabled:opacity-50"
-                    >
-                      Import Starter Indian Fleet
-                    </button>
                   </div>
                 </div>
               </div>

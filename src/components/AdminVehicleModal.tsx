@@ -1,9 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Upload, X, Link as LinkIcon, Loader2 } from "lucide-react";
 import { useRoamStore } from "@/lib/roam-store";
-import { INDIAN_BRANCHES } from "@/lib/indian-seed";
 import { uploadVehicleImage } from "@/lib/firebase";
 import {
   FuelType,
@@ -32,60 +31,70 @@ export default function AdminVehicleModal({
   editingVehicle,
   onClose,
 }: AdminVehicleModalProps) {
-  const { branches, addVehicle, updateVehicle } = useRoamStore();
-  const branchOptions = branches.length > 0 ? branches : INDIAN_BRANCHES;
+  const { branches, vehicles, addVehicle, updateVehicle } = useRoamStore();
 
-  const [name, setName] = useState(editingVehicle?.name || "");
-  const [brand, setBrand] = useState(editingVehicle?.brand || "");
-  const [category, setCategory] = useState<VehicleCategory>(
-    editingVehicle?.category || "Cars"
+  const knownCities = useMemo(() => {
+    const set = new Set<string>();
+    branches.forEach((b) => set.add(b.city));
+    vehicles.forEach((v) => set.add(v.city));
+    return Array.from(set);
+  }, [branches, vehicles]);
+
+  const [name, setName] = useState(editingVehicle?.name ?? "");
+  const [brand, setBrand] = useState(editingVehicle?.brand ?? "");
+  const [category, setCategory] = useState<VehicleCategory | "">(
+    editingVehicle?.category ?? ""
   );
-  const [subType, setSubType] = useState(editingVehicle?.subType || "SUV");
-  const [fuel, setFuel] = useState<FuelType>(editingVehicle?.fuel || "Petrol");
-  const [transmission, setTransmission] = useState<TransmissionType>(
-    editingVehicle?.transmission || "Automatic"
+  const [subType, setSubType] = useState(editingVehicle?.subType ?? "");
+  const [fuel, setFuel] = useState<FuelType | "">(editingVehicle?.fuel ?? "");
+  const [transmission, setTransmission] = useState<TransmissionType | "">(
+    editingVehicle?.transmission ?? ""
   );
-  const [seats, setSeats] = useState(editingVehicle?.seats || 5);
+  const [seats, setSeats] = useState(
+    editingVehicle ? String(editingVehicle.seats) : ""
+  );
   const [pricePerDay, setPricePerDay] = useState(
-    editingVehicle?.pricePerDay || 2500
+    editingVehicle ? String(editingVehicle.pricePerDay) : ""
   );
-  const [city, setCity] = useState(
-    editingVehicle?.city || branchOptions[0]?.city || "Bengaluru, KA"
-  );
+  const [city, setCity] = useState(editingVehicle?.city ?? "");
   const [registrationNumber, setRegistrationNumber] = useState(
-    editingVehicle?.registrationNumber || "KA 03 AB 1234"
+    editingVehicle?.registrationNumber ?? ""
   );
   const [status, setStatus] = useState<VehicleStatus>(
-    editingVehicle?.status || "available"
+    editingVehicle?.status ?? "available"
   );
   const [kmLimitPerDay, setKmLimitPerDay] = useState(
-    editingVehicle?.kmLimitPerDay || 300
+    editingVehicle ? String(editingVehicle.kmLimitPerDay) : ""
   );
   const [odometerKm, setOdometerKm] = useState(
-    editingVehicle?.odometerKm || 12000
+    editingVehicle ? String(editingVehicle.odometerKm) : ""
   );
-  const [badge, setBadge] = useState(editingVehicle?.badge || "Popular choice");
-  const [imageUrl, setImageUrl] = useState(editingVehicle?.image || "");
+  const [badge, setBadge] = useState(editingVehicle?.badge ?? "");
+  const [imageUrl, setImageUrl] = useState(editingVehicle?.image ?? "");
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadNote, setUploadNote] = useState<string | null>(null);
   const [instantBooking, setInstantBooking] = useState(
-    editingVehicle?.instantBooking ?? true
+    editingVehicle?.instantBooking ?? false
   );
   const [freeCancellation, setFreeCancellation] = useState(
-    editingVehicle?.freeCancellation ?? true
+    editingVehicle?.freeCancellation ?? false
   );
   const [fastagIncluded, setFastagIncluded] = useState(
-    editingVehicle?.fastagIncluded ?? true
+    editingVehicle?.fastagIncluded ?? false
   );
   const [description, setDescription] = useState(
-    editingVehicle?.description ||
-      "Well-maintained Indian fleet vehicle with Zero-Dep insurance and 24/7 Pan-India RSA."
+    editingVehicle?.description ?? ""
   );
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   if (!open) return null;
 
-  const previewSrc = imageUrl.trim() || CATEGORY_IMAGE_MAP[category];
+  const fallbackPreview =
+    category && CATEGORY_IMAGE_MAP[category]
+      ? CATEGORY_IMAGE_MAP[category]
+      : "/images/vehicle-suv.png";
+  const previewSrc = imageUrl.trim() || fallbackPreview;
 
   async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -111,28 +120,34 @@ export default function AdminVehicleModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setFormError(null);
+    if (!category || !fuel || !transmission) {
+      setFormError("Please select category, fuel type, and transmission.");
+      return;
+    }
+
     setSaving(true);
     try {
       const payload = {
-        name,
-        brand: brand || name.split(" ")[0],
+        name: name.trim(),
+        brand: brand.trim() || name.trim().split(" ")[0] || "",
         category,
-        subType,
+        subType: subType.trim(),
         fuel,
         transmission,
         seats: Number(seats),
         pricePerDay: Number(pricePerDay),
-        badge,
+        badge: badge.trim() || category,
         image: imageUrl.trim() || CATEGORY_IMAGE_MAP[category],
-        city,
-        registrationNumber,
+        city: city.trim(),
+        registrationNumber: registrationNumber.trim().toUpperCase(),
         status,
         freeCancellation,
         instantBooking,
         fastagIncluded,
-        kmLimitPerDay: Number(kmLimitPerDay),
-        odometerKm: Number(odometerKm),
-        description,
+        kmLimitPerDay: kmLimitPerDay ? Number(kmLimitPerDay) : 0,
+        odometerKm: odometerKm ? Number(odometerKm) : 0,
+        description: description.trim(),
       };
 
       if (editingVehicle) {
@@ -161,14 +176,20 @@ export default function AdminVehicleModal({
           {editingVehicle ? `Edit ${editingVehicle.name}` : "Add Fleet Vehicle"}
         </h3>
         <p className="mt-0.5 text-[12px] text-[#6b7871]">
-          Upload a vehicle photo and save directly to Firestore.
+          Enter vehicle details and save directly to Firestore.
         </p>
+
+        {formError && (
+          <div className="mt-3 rounded-[8px] border border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-700">
+            {formError}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
           {/* Vehicle Image Upload & URL */}
           <div className="rounded-[12px] border border-[#dfe5de] bg-[#f6f8f6] p-3.5">
             <label className="mb-2 block text-[11px] font-semibold text-[#192e27]">
-              Vehicle Photo (Upload or Image Link saved to Firestore)
+              Vehicle Photo
             </label>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <div className="h-[82px] w-[124px] shrink-0 overflow-hidden rounded-[9px] border border-[#dfe5de] bg-white">
@@ -186,7 +207,9 @@ export default function AdminVehicleModal({
                     ) : (
                       <Upload className="h-3.5 w-3.5" />
                     )}
-                    <span>{uploadingImage ? "Uploading..." : "Upload Image"}</span>
+                    <span>
+                      {uploadingImage ? "Uploading..." : "Upload Image"}
+                    </span>
                     <input
                       type="file"
                       accept="image/*"
@@ -203,7 +226,7 @@ export default function AdminVehicleModal({
                       }}
                       className="text-[11px] font-medium text-[#6b7871] hover:text-[#192e27]"
                     >
-                      Use default photo
+                      Clear photo
                     </button>
                   )}
                 </div>
@@ -214,7 +237,7 @@ export default function AdminVehicleModal({
                     type="text"
                     value={imageUrl}
                     onChange={(e) => setImageUrl(e.target.value)}
-                    placeholder="Or paste image URL (https://...)"
+                    placeholder="Enter or paste image URL"
                     className="w-full rounded-[8px] border border-[#dfe5de] bg-white py-1.5 pl-8 pr-3 text-[12px] text-[#192e27] outline-none focus:border-[#194c3b]"
                   />
                 </div>
@@ -230,14 +253,14 @@ export default function AdminVehicleModal({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-[11px] font-medium text-[#6b7871]">
-                Vehicle Model Name
+                Vehicle Name
               </label>
               <input
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Mahindra Scorpio-N Z8"
+                placeholder="Enter vehicle name"
                 className="w-full rounded-[9px] border border-[#dfe5de] px-3 py-2 text-[13px] outline-none focus:border-[#194c3b]"
               />
             </div>
@@ -250,7 +273,7 @@ export default function AdminVehicleModal({
                 required
                 value={registrationNumber}
                 onChange={(e) => setRegistrationNumber(e.target.value)}
-                placeholder="MH 01 XY 4021"
+                placeholder="Enter registration number"
                 className="w-full rounded-[9px] border border-[#dfe5de] px-3 py-2 text-[13px] outline-none focus:border-[#194c3b]"
               />
             </div>
@@ -259,18 +282,20 @@ export default function AdminVehicleModal({
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div>
               <label className="mb-1 block text-[11px] font-medium text-[#6b7871]">
-                Category
+                Vehicle Type
               </label>
               <select
+                required
                 value={category}
                 onChange={(e) => setCategory(e.target.value as VehicleCategory)}
                 className="w-full rounded-[9px] border border-[#dfe5de] bg-white px-2.5 py-2 text-[13px]"
               >
-                <option value="Cars">Cars</option>
-                <option value="Motorcycles">Motorcycles / Bikes</option>
-                <option value="Vans">Vans</option>
-                <option value="Trucks">Trucks</option>
-                <option value="Buses">Buses</option>
+                <option value="">Select type</option>
+                <option value="Cars">Car</option>
+                <option value="Motorcycles">Bike / Scooter</option>
+                <option value="Vans">Van</option>
+                <option value="Trucks">Truck</option>
+                <option value="Buses">Bus</option>
               </select>
             </div>
             <div>
@@ -282,7 +307,7 @@ export default function AdminVehicleModal({
                 required
                 value={subType}
                 onChange={(e) => setSubType(e.target.value)}
-                placeholder="SUV / Sedan / Bike"
+                placeholder="Enter subtype"
                 className="w-full rounded-[9px] border border-[#dfe5de] px-2.5 py-2 text-[13px]"
               />
             </div>
@@ -291,10 +316,12 @@ export default function AdminVehicleModal({
                 Fuel
               </label>
               <select
+                required
                 value={fuel}
                 onChange={(e) => setFuel(e.target.value as FuelType)}
                 className="w-full rounded-[9px] border border-[#dfe5de] bg-white px-2.5 py-2 text-[13px]"
               >
+                <option value="">Select fuel</option>
                 <option value="Petrol">Petrol</option>
                 <option value="Diesel">Diesel</option>
                 <option value="Electric">Electric</option>
@@ -307,12 +334,14 @@ export default function AdminVehicleModal({
                 Transmission
               </label>
               <select
+                required
                 value={transmission}
                 onChange={(e) =>
                   setTransmission(e.target.value as TransmissionType)
                 }
                 className="w-full rounded-[9px] border border-[#dfe5de] bg-white px-2.5 py-2 text-[13px]"
               >
+                <option value="">Select</option>
                 <option value="Automatic">Automatic</option>
                 <option value="Manual">Manual</option>
               </select>
@@ -327,9 +356,10 @@ export default function AdminVehicleModal({
               <input
                 type="number"
                 required
-                min={300}
+                min={1}
                 value={pricePerDay}
-                onChange={(e) => setPricePerDay(Number(e.target.value))}
+                onChange={(e) => setPricePerDay(e.target.value)}
+                placeholder="Enter rate"
                 className="w-full rounded-[9px] border border-[#dfe5de] px-2.5 py-2 text-[13px]"
               />
             </div>
@@ -343,7 +373,8 @@ export default function AdminVehicleModal({
                 min={1}
                 max={60}
                 value={seats}
-                onChange={(e) => setSeats(Number(e.target.value))}
+                onChange={(e) => setSeats(e.target.value)}
+                placeholder="Enter seats"
                 className="w-full rounded-[9px] border border-[#dfe5de] px-2.5 py-2 text-[13px]"
               />
             </div>
@@ -351,17 +382,20 @@ export default function AdminVehicleModal({
               <label className="mb-1 block text-[11px] font-medium text-[#6b7871]">
                 Hub City
               </label>
-              <select
+              <input
+                type="text"
+                required
+                list="roam-hub-cities"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                className="w-full rounded-[9px] border border-[#dfe5de] bg-white px-2.5 py-2 text-[13px]"
-              >
-                {branchOptions.map((b) => (
-                  <option key={b.id} value={b.city}>
-                    {b.city}
-                  </option>
+                placeholder="Enter city"
+                className="w-full rounded-[9px] border border-[#dfe5de] px-2.5 py-2 text-[13px]"
+              />
+              <datalist id="roam-hub-cities">
+                {knownCities.map((c) => (
+                  <option key={c} value={c} />
                 ))}
-              </select>
+              </datalist>
             </div>
             <div>
               <label className="mb-1 block text-[11px] font-medium text-[#6b7871]">
@@ -388,7 +422,7 @@ export default function AdminVehicleModal({
                 type="text"
                 value={brand}
                 onChange={(e) => setBrand(e.target.value)}
-                placeholder="Mahindra / Tata"
+                placeholder="Enter brand"
                 className="w-full rounded-[9px] border border-[#dfe5de] px-2.5 py-2 text-[13px]"
               />
             </div>
@@ -399,7 +433,8 @@ export default function AdminVehicleModal({
               <input
                 type="number"
                 value={kmLimitPerDay}
-                onChange={(e) => setKmLimitPerDay(Number(e.target.value))}
+                onChange={(e) => setKmLimitPerDay(e.target.value)}
+                placeholder="Enter km/day"
                 className="w-full rounded-[9px] border border-[#dfe5de] px-2.5 py-2 text-[13px]"
               />
             </div>
@@ -411,6 +446,7 @@ export default function AdminVehicleModal({
                 type="text"
                 value={badge}
                 onChange={(e) => setBadge(e.target.value)}
+                placeholder="Enter badge"
                 className="w-full rounded-[9px] border border-[#dfe5de] px-2.5 py-2 text-[13px]"
               />
             </div>
@@ -448,19 +484,21 @@ export default function AdminVehicleModal({
 
           <div>
             <label className="mb-1 block text-[11px] font-medium text-[#6b7871]">
-              Odometer (km) &amp; Notes
+              Odometer (km) &amp; Description
             </label>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               <input
                 type="number"
                 value={odometerKm}
-                onChange={(e) => setOdometerKm(Number(e.target.value))}
+                onChange={(e) => setOdometerKm(e.target.value)}
+                placeholder="Enter odometer km"
                 className="rounded-[9px] border border-[#dfe5de] px-3 py-2 text-[13px]"
               />
               <input
                 type="text"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
+                placeholder="Enter vehicle description"
                 className="rounded-[9px] border border-[#dfe5de] px-3 py-2 text-[13px] sm:col-span-2"
               />
             </div>

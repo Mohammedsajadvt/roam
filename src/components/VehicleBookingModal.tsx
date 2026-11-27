@@ -42,16 +42,10 @@ export default function VehicleBookingModal({
   const [pickupTime, setPickupTime] = useState(initPickupTime);
   const [returnDate, setReturnDate] = useState(initReturnDate);
   const [returnTime, setReturnTime] = useState(initReturnTime);
-  const [customerName, setCustomerName] = useState(user?.name || "Aarav Sharma");
-  const [customerPhone, setCustomerPhone] = useState(
-    user?.phone || "+91 98450 22194"
-  );
-  const [customerEmail, setCustomerEmail] = useState(
-    user?.email || "aarav.sharma@roam.in"
-  );
-  const [dlNumber, setDlNumber] = useState(
-    user?.dlNumber || "KA03 20210048291"
-  );
+  const [customerName, setCustomerName] = useState(user?.name || "");
+  const [customerPhone, setCustomerPhone] = useState(user?.phone || "");
+  const [customerEmail, setCustomerEmail] = useState(user?.email || "");
+  const [dlNumber, setDlNumber] = useState(user?.dlNumber || "");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("UPI");
   const [doorstepDelivery, setDoorstepDelivery] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -343,6 +337,7 @@ export default function VehicleBookingModal({
                     required
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
+                    placeholder="Enter full name"
                     className="w-full rounded-[9px] border border-[#dfe5de] px-3 py-2 text-[13px] text-[#192e27] outline-none focus:border-[#194c3b]"
                   />
                 </div>
@@ -355,6 +350,7 @@ export default function VehicleBookingModal({
                     required
                     value={customerPhone}
                     onChange={(e) => setCustomerPhone(e.target.value)}
+                    placeholder="Enter mobile number"
                     className="w-full rounded-[9px] border border-[#dfe5de] px-3 py-2 text-[13px] text-[#192e27] outline-none focus:border-[#194c3b]"
                   />
                 </div>
@@ -367,6 +363,7 @@ export default function VehicleBookingModal({
                     required
                     value={customerEmail}
                     onChange={(e) => setCustomerEmail(e.target.value)}
+                    placeholder="Enter email address"
                     className="w-full rounded-[9px] border border-[#dfe5de] px-3 py-2 text-[13px] text-[#192e27] outline-none focus:border-[#194c3b]"
                   />
                 </div>
@@ -379,7 +376,7 @@ export default function VehicleBookingModal({
                     required
                     value={dlNumber}
                     onChange={(e) => setDlNumber(e.target.value)}
-                    placeholder="KA03 20210048291"
+                    placeholder="Enter DL number"
                     className="w-full rounded-[9px] border border-[#dfe5de] px-3 py-2 text-[13px] text-[#192e27] outline-none focus:border-[#194c3b]"
                   />
                 </div>

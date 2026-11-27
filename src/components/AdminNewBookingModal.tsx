@@ -24,18 +24,10 @@ export default function AdminNewBookingModal({
   const [selectedCustomerId, setSelectedCustomerId] = useState(
     customers[0]?.id || "new"
   );
-  const [customerName, setCustomerName] = useState(
-    customers[0]?.name || "Aarav Sharma"
-  );
-  const [customerPhone, setCustomerPhone] = useState(
-    customers[0]?.phone || "+91 98450 22194"
-  );
-  const [customerEmail, setCustomerEmail] = useState(
-    customers[0]?.email || "aarav.sharma@roam.in"
-  );
-  const [dlNumber, setDlNumber] = useState(
-    customers[0]?.dlNumber || "KA03 20210048291"
-  );
+  const [customerName, setCustomerName] = useState(customers[0]?.name || "");
+  const [customerPhone, setCustomerPhone] = useState(customers[0]?.phone || "");
+  const [customerEmail, setCustomerEmail] = useState(customers[0]?.email || "");
+  const [dlNumber, setDlNumber] = useState(customers[0]?.dlNumber || "");
   const [pickupDate, setPickupDate] = useState("2026-11-27");
   const [pickupTime, setPickupTime] = useState("10:00");
   const [returnDate, setReturnDate] = useState("2026-11-30");
@@ -171,6 +163,7 @@ export default function AdminNewBookingModal({
                 required
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
+                placeholder="Enter customer name"
                 className="w-full rounded-[9px] border border-[#dfe5de] px-3 py-2 text-[13px] outline-none focus:border-[#194c3b]"
               />
             </div>
@@ -183,6 +176,7 @@ export default function AdminNewBookingModal({
                 required
                 value={customerPhone}
                 onChange={(e) => setCustomerPhone(e.target.value)}
+                placeholder="Enter mobile number"
                 className="w-full rounded-[9px] border border-[#dfe5de] px-3 py-2 text-[13px] outline-none focus:border-[#194c3b]"
               />
             </div>
@@ -195,6 +189,7 @@ export default function AdminNewBookingModal({
                 required
                 value={customerEmail}
                 onChange={(e) => setCustomerEmail(e.target.value)}
+                placeholder="Enter email address"
                 className="w-full rounded-[9px] border border-[#dfe5de] px-3 py-2 text-[13px] outline-none focus:border-[#194c3b]"
               />
             </div>
@@ -207,6 +202,7 @@ export default function AdminNewBookingModal({
                 required
                 value={dlNumber}
                 onChange={(e) => setDlNumber(e.target.value)}
+                placeholder="Enter DL number"
                 className="w-full rounded-[9px] border border-[#dfe5de] px-3 py-2 text-[13px] outline-none focus:border-[#194c3b]"
               />
             </div>

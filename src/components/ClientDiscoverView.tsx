@@ -6,7 +6,6 @@ import { Check, ChevronDown, Heart, SlidersHorizontal, X, HelpCircle, PhoneCall 
 import { useRoamStore } from "@/lib/roam-store";
 import { TransmissionType, Vehicle, VehicleCategory } from "@/lib/types";
 import { addDaysISO, formatINR, todayISO } from "@/lib/format";
-import { INDIAN_BRANCHES } from "@/lib/indian-seed";
 import ClientNavbar from "./ClientNavbar";
 import MobileClientNav from "./MobileClientNav";
 import VehicleBookingModal from "./VehicleBookingModal";
@@ -30,9 +29,6 @@ export default function ClientDiscoverView() {
     const set = new Set<string>();
     branches.forEach((b) => set.add(b.city));
     vehicles.forEach((v) => set.add(v.city));
-    if (set.size === 0) {
-      INDIAN_BRANCHES.forEach((b) => set.add(b.city));
-    }
     return Array.from(set);
   }, [branches, vehicles]);
 
