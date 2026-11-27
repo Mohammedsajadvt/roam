@@ -2,18 +2,18 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ShieldCheck, Lock, Mail, LogIn, ArrowLeft } from "lucide-react";
+import { ShieldCheck, Lock, User, LogIn, ArrowLeft } from "lucide-react";
 import { useRoamStore } from "@/lib/roam-store";
 
 export default function AdminLoginGate() {
   const {
     firebaseConnected,
+    signInAdminServer,
     signInAdminWithEmail,
     signInAdminWithGoogle,
-    signInDemo,
   } = useRoamStore();
 
-  const [email, setEmail] = useState("admin@roam.in");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -23,20 +23,11 @@ export default function AdminLoginGate() {
     setError(null);
     setLoading(true);
     try {
-      if (firebaseConnected) {
-        await signInAdminWithEmail(email.trim(), password);
+      const trimmed = username.trim();
+      if (trimmed.includes("@") && firebaseConnected) {
+        await signInAdminWithEmail(trimmed, password);
       } else {
-        const expectedPass =
-          process.env.NEXT_PUBLIC_ADMIN_PASSCODE || "roam2026";
-        if (
-          email.trim().toLowerCase() !== "admin@roam.in" ||
-          password !== expectedPass
-        ) {
-          throw new Error(
-            `Invalid admin credentials. Use admin@roam.in / ${expectedPass}.`
-          );
-        }
-        signInDemo("admin", { email: email.trim() });
+        await signInAdminServer(trimmed, password);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Admin login failed.");
@@ -74,16 +65,17 @@ export default function AdminLoginGate() {
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
               <label className="mb-1 block text-[11px] font-medium text-[#6b7871]">
-                Admin Email
+                Admin Username
               </label>
               <div className="relative">
-                <Mail className="absolute left-3 top-2.5 h-4 w-4 text-[#6b7871]" />
+                <User className="absolute left-3 top-2.5 h-4 w-4 text-[#6b7871]" />
                 <input
-                  type="email"
+                  type="text"
                   required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@roam.in"
+                  autoComplete="username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="Enter admin username"
                   className="w-full rounded-[9px] border border-[#dfe5de] py-2.5 pl-9 pr-3 text-[13px] text-[#192e27] outline-none focus:border-[#194c3b]"
                 />
               </div>
@@ -98,9 +90,10 @@ export default function AdminLoginGate() {
                 <input
                   type="password"
                   required
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter admin password"
+                  placeholder="Enter password"
                   className="w-full rounded-[9px] border border-[#dfe5de] py-2.5 pl-9 pr-3 text-[13px] text-[#192e27] outline-none focus:border-[#194c3b]"
                 />
               </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { X, ShieldCheck, LogIn, Mail } from "lucide-react";
+import { X, LogIn, Mail } from "lucide-react";
 import { useRoamStore } from "@/lib/roam-store";
 
 interface AuthModalProps {
@@ -206,31 +206,18 @@ export default function AuthModal({
 
         <div className="mt-4 border-t border-[#dfe5de] pt-4">
           <p className="mb-2 text-[11px] font-medium text-[#6b7871]">
-            Quick access (Demo profiles)
+            Quick access (Client preview)
           </p>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                signInDemo("client");
-                onClose();
-              }}
-              className="rounded-[8px] bg-[#f0f3ee] px-3 py-2 text-[12px] font-semibold text-[#194c3b] hover:bg-[#e4eedc]"
-            >
-              Aarav Sharma (Client)
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                signInDemo("admin");
-                onClose();
-              }}
-              className="flex items-center justify-center gap-1 rounded-[8px] bg-[#e9eee5] px-3 py-2 text-[12px] font-semibold text-[#192e27] hover:bg-[#d9e4cf]"
-            >
-              <ShieldCheck className="h-3.5 w-3.5 text-[#194c3b]" />
-              Fleet Admin
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              signInDemo("client");
+              onClose();
+            }}
+            className="w-full rounded-[8px] bg-[#f0f3ee] px-3 py-2 text-[12px] font-semibold text-[#194c3b] hover:bg-[#e4eedc]"
+          >
+            Continue as Aarav Sharma (Client)
+          </button>
         </div>
 
         <p className="mt-4 text-center text-[12px] text-[#6b7871]">

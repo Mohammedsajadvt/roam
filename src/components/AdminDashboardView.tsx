@@ -72,6 +72,7 @@ export default function AdminDashboardView() {
     addCustomer,
     toggleCustomerKyc,
     seedFirestoreNow,
+    dropAllBookings,
     logout,
   } = useRoamStore();
 
@@ -1021,14 +1022,26 @@ export default function AdminDashboardView() {
                     returns.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setNewBookingOpen(true)}
-                  className="inline-flex h-[40px] items-center gap-2 rounded-[8px] bg-[#194c3b] px-4 text-[13px] font-semibold text-white"
-                >
-                  <Plus className="h-4 w-4" />
-                  New booking
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {bookings.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => dropAllBookings()}
+                      className="inline-flex h-[40px] items-center gap-2 rounded-[8px] border border-red-200 bg-red-50 px-4 text-[13px] font-semibold text-red-700 hover:bg-red-100"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      Drop All Bookings
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setNewBookingOpen(true)}
+                    className="inline-flex h-[40px] items-center gap-2 rounded-[8px] bg-[#194c3b] px-4 text-[13px] font-semibold text-white"
+                  >
+                    <Plus className="h-4 w-4" />
+                    New booking
+                  </button>
+                </div>
               </div>
 
               <div className="mt-4 flex flex-wrap gap-2">

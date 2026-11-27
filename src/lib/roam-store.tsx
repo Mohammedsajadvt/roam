@@ -53,7 +53,8 @@ import {
 } from "./firebase";
 import { diffDays, todayISO } from "./format";
 
-const STORAGE_KEY = "roam_india_store_v1";
+const STORAGE_KEY = "roam_india_store_v2";
+const LEGACY_STORAGE_KEY = "roam_india_store_v1";
 const USER_KEY = "roam_india_user_v1";
 const SAVED_KEY = "roam_india_saved_v1";
 const SETTINGS_KEY = "roam_india_settings_v1";
@@ -114,7 +115,9 @@ interface RoamContextValue {
   addCustomer: (customer: Omit<Customer, "id" | "totalBookings" | "totalSpent" | "joinedAt">) => Promise<Customer>;
   toggleCustomerKyc: (customerId: string) => Promise<void>;
   updateSettings: (patch: Partial<RoamSettings>) => Promise<void>;
-  signInDemo: (role: "client" | "admin", custom?: Partial<UserProfile>) => void;
+  dropAllBookings: () => Promise<void>;
+  signInDemo: (role: "client", custom?: Partial<UserProfile>) => void;
+  signInAdminServer: (username: string, password: string) => Promise<void>;
   signInAdminWithEmail: (email: string, password: string) => Promise<void>;
   signInAdminWithGoogle: () => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
@@ -157,12 +160,11 @@ async function restSyncDoc(
 }
 
 function createInitialPersisted(anchorDate?: string): PersistedData {
-  const bookings = buildInitialBookings(anchorDate);
   return {
     vehicles: INITIAL_VEHICLES,
-    bookings,
+    bookings: buildInitialBookings(),
     customers: buildInitialCustomers(anchorDate),
-    payments: buildInitialPayments(bookings),
+    payments: buildInitialPayments(),
     branches: INDIAN_BRANCHES,
   };
 }
@@ -214,15 +216,25 @@ export function RoamStoreProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Load saved ids, user, settings from localStorage on mount
+  // Load saved ids, client profile, settings, and verify server-side admin cookie
   useEffect(() => {
+    let active = true;
     queueMicrotask(() => {
       try {
+        window.localStorage.removeItem(LEGACY_STORAGE_KEY);
         const savedRaw = window.localStorage.getItem(SAVED_KEY);
         if (savedRaw) setSavedVehicleIds(JSON.parse(savedRaw));
 
+        // Never trust role:"admin" from localStorage — only restore client profiles here
         const userRaw = window.localStorage.getItem(USER_KEY);
-        if (userRaw) setUser(JSON.parse(userRaw));
+        if (userRaw) {
+          const parsed = JSON.parse(userRaw) as UserProfile;
+          if (parsed.role === "client") {
+            setUser(parsed);
+          } else {
+            window.localStorage.removeItem(USER_KEY);
+          }
+        }
 
         const settingsRaw = window.localStorage.getItem(SETTINGS_KEY);
         if (settingsRaw)
@@ -231,6 +243,22 @@ export function RoamStoreProvider({ children }: { children: React.ReactNode }) {
         // ignore storage parse error
       }
     });
+
+    fetch("/api/admin-auth", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((res: { authenticated?: boolean; user?: UserProfile }) => {
+        if (!active) return;
+        if (res.authenticated && res.user) {
+          setUser(res.user);
+        }
+      })
+      .catch(() => {
+        // ignore
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Initialize Firebase listeners OR localStorage sync
@@ -837,25 +865,41 @@ export function RoamStoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const signInDemo = useCallback(
-    (role: "client" | "admin", custom?: Partial<UserProfile>) => {
+    (_role: "client", custom?: Partial<UserProfile>) => {
       const profile: UserProfile = {
-        uid: role === "admin" ? "admin-blr-1" : "cust-1",
-        name:
-          custom?.name ||
-          (role === "admin" ? "Vikram Nair (Fleet Admin)" : "Aarav Sharma"),
-        email:
-          custom?.email ||
-          (role === "admin" ? "admin@roam.in" : "aarav.sharma@roam.in"),
+        uid: "cust-1",
+        name: custom?.name || "Aarav Sharma",
+        email: custom?.email || "aarav.sharma@roam.in",
         phone: custom?.phone || "+91 98450 22194",
         city: custom?.city || "Bengaluru, KA",
         dlNumber: custom?.dlNumber || "KA03 20210048291",
-        role,
+        role: "client",
         kycVerified: true,
       };
       setUser(profile);
       if (typeof window !== "undefined") {
         window.localStorage.setItem(USER_KEY, JSON.stringify(profile));
       }
+    },
+    []
+  );
+
+  const signInAdminServer = useCallback(
+    async (username: string, password: string) => {
+      const res = await fetch("/api/admin-auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        user?: UserProfile;
+      };
+      if (!res.ok || !json.ok || !json.user) {
+        throw new Error(json.error || "Invalid admin username or password.");
+      }
+      setUser(json.user);
     },
     []
   );
@@ -975,11 +1019,67 @@ export function RoamStoreProvider({ children }: { children: React.ReactNode }) {
         // ignore
       }
     }
+    try {
+      await fetch("/api/admin-auth", { method: "DELETE" });
+    } catch {
+      // ignore
+    }
     setUser(null);
     if (typeof window !== "undefined") {
       window.localStorage.removeItem(USER_KEY);
     }
   }, []);
+
+  const dropAllBookings = useCallback(async () => {
+    const services = getFirebaseServices();
+    if (firebaseConnected && services.db) {
+      const batch = writeBatch(services.db);
+      data.bookings.forEach((b) =>
+        batch.delete(doc(services.db!, "bookings", b.id))
+      );
+      data.payments.forEach((p) =>
+        batch.delete(doc(services.db!, "payments", p.id))
+      );
+      data.vehicles
+        .filter((v) => v.status === "on_rent")
+        .forEach((v) =>
+          batch.update(doc(services.db!, "vehicles", v.id), {
+            status: "available",
+          })
+        );
+      await batch.commit();
+    } else {
+      if (firebaseConnected) {
+        await Promise.all([
+          ...data.bookings.map((b) =>
+            restSyncDoc(firebaseProjectId, "bookings", b.id, undefined, "DELETE")
+          ),
+          ...data.payments.map((p) =>
+            restSyncDoc(firebaseProjectId, "payments", p.id, undefined, "DELETE")
+          ),
+        ]);
+      }
+      setData((prev) => {
+        const next: PersistedData = {
+          ...prev,
+          bookings: [],
+          payments: [],
+          vehicles: prev.vehicles.map((v) =>
+            v.status === "on_rent" ? { ...v, status: "available" } : v
+          ),
+        };
+        broadcastLocalUpdate(next);
+        return next;
+      });
+    }
+  }, [
+    broadcastLocalUpdate,
+    data.bookings,
+    data.payments,
+    data.vehicles,
+    firebaseConnected,
+    firebaseProjectId,
+  ]);
 
   const saveFirebaseConfig = useCallback(
     async (cfg: FirebaseRuntimeConfig | null) => {
@@ -1039,7 +1139,9 @@ export function RoamStoreProvider({ children }: { children: React.ReactNode }) {
       addCustomer,
       toggleCustomerKyc,
       updateSettings,
+      dropAllBookings,
       signInDemo,
+      signInAdminServer,
       signInAdminWithEmail,
       signInAdminWithGoogle,
       signInWithEmail,
@@ -1071,7 +1173,9 @@ export function RoamStoreProvider({ children }: { children: React.ReactNode }) {
       addCustomer,
       toggleCustomerKyc,
       updateSettings,
+      dropAllBookings,
       signInDemo,
+      signInAdminServer,
       signInAdminWithEmail,
       signInAdminWithGoogle,
       signInWithEmail,
