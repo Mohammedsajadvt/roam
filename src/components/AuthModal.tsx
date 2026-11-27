@@ -47,10 +47,10 @@ export default function AuthModal({
         }
       } else {
         signInDemo("client", {
-          name: name || email.split("@")[0] || "Aarav Sharma",
-          email: email || "aarav.sharma@roam.in",
-          phone: phone.trim().length > 4 ? phone : "+91 98450 22194",
-          dlNumber: dlNumber || "KA03 20210048291",
+          name: name.trim() || email.split("@")[0],
+          email: email.trim(),
+          phone: phone.trim(),
+          dlNumber: dlNumber.trim(),
         });
       }
       onClose();
@@ -204,23 +204,7 @@ export default function AuthModal({
           </button>
         )}
 
-        <div className="mt-4 border-t border-[#dfe5de] pt-4">
-          <p className="mb-2 text-[11px] font-medium text-[#6b7871]">
-            Quick access (Client preview)
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              signInDemo("client");
-              onClose();
-            }}
-            className="w-full rounded-[8px] bg-[#f0f3ee] px-3 py-2 text-[12px] font-semibold text-[#194c3b] hover:bg-[#e4eedc]"
-          >
-            Continue as Aarav Sharma (Client)
-          </button>
-        </div>
-
-        <p className="mt-4 text-center text-[12px] text-[#6b7871]">
+        <p className="mt-5 border-t border-[#dfe5de] pt-4 text-center text-[12px] text-[#6b7871]">
           {mode === "signin" ? "New to Roam?" : "Already have an account?"}{" "}
           <button
             type="button"

@@ -7,6 +7,7 @@ import { Calendar, Heart, User, MapPin, FileText, CheckCircle2, XCircle } from "
 import ClientNavbar from "@/components/ClientNavbar";
 import MobileClientNav from "@/components/MobileClientNav";
 import VehicleBookingModal from "@/components/VehicleBookingModal";
+import AuthModal from "@/components/AuthModal";
 import { useRoamStore } from "@/lib/roam-store";
 import { formatFullDate, formatINR, todayISO, addDaysISO } from "@/lib/format";
 import { Booking, Vehicle } from "@/lib/types";
@@ -29,9 +30,10 @@ function BookingsWorkspace() {
     user,
     toggleSavedVehicle,
     updateBookingStatus,
-    signInDemo,
     logout,
   } = useRoamStore();
+
+  const [authOpen, setAuthOpen] = useState(false);
 
   const [invoiceBooking, setInvoiceBooking] = useState<Booking | null>(null);
   const [bookingVehicle, setBookingVehicle] = useState<Vehicle | null>(null);
@@ -324,15 +326,15 @@ function BookingsWorkspace() {
                   Sign in to view your Indian KYC profile
                 </h3>
                 <p className="mt-1 text-[13px] text-[#6b7871]">
-                  One-click sign in with our verified Bengaluru test rider or your
-                  Firebase account.
+                  Sign in or create a Roam account to manage your Driving Licence
+                  KYC and bookings.
                 </p>
                 <button
                   type="button"
-                  onClick={() => signInDemo("client")}
+                  onClick={() => setAuthOpen(true)}
                   className="mt-4 inline-flex h-[42px] items-center rounded-[9px] bg-[#194c3b] px-6 text-[13px] font-semibold text-white"
                 >
-                  Sign in as Aarav Sharma
+                  Sign in
                 </button>
               </div>
             )}
@@ -431,6 +433,8 @@ function BookingsWorkspace() {
         returnTime="10:00"
         onClose={() => setBookingVehicle(null)}
       />
+
+      <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
 
       <MobileClientNav activeTab={tab} />
     </div>
