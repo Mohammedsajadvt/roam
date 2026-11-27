@@ -267,6 +267,17 @@ export function RoamStoreProvider({ children }: { children: React.ReactNode }) {
 
     if (!services.configured || !services.db) {
       let cancelled = false;
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => {
+        controller.abort();
+        if (!cancelled) {
+          setFirebaseConnected(false);
+          setDataSource("local");
+          setData(readLocalPersisted());
+          setReady(true);
+        }
+      }, 4000);
+
       queueMicrotask(() => {
         setFirebaseProjectId(services.projectId);
         setDataSource("loading");
@@ -274,6 +285,7 @@ export function RoamStoreProvider({ children }: { children: React.ReactNode }) {
 
       fetch(`/api/roam?projectId=${encodeURIComponent(services.projectId)}`, {
         cache: "no-store",
+        signal: controller.signal,
       })
         .then((r) => r.json())
         .then(
@@ -283,6 +295,7 @@ export function RoamStoreProvider({ children }: { children: React.ReactNode }) {
             error?: string | null;
             data?: PersistedData & { settings?: Partial<RoamSettings> | null };
           }) => {
+            clearTimeout(timeoutId);
             if (cancelled) return;
             if (res.connected && res.data) {
               setFirebaseConnected(true);
@@ -314,6 +327,7 @@ export function RoamStoreProvider({ children }: { children: React.ReactNode }) {
           }
         )
         .catch((err) => {
+          clearTimeout(timeoutId);
           if (cancelled) return;
           setFirebaseConnected(false);
           setFirebaseError(
@@ -343,14 +357,17 @@ export function RoamStoreProvider({ children }: { children: React.ReactNode }) {
 
       return () => {
         cancelled = true;
+        clearTimeout(timeoutId);
+        controller.abort();
         window.removeEventListener("storage", onStorage);
         ch?.close();
       };
     }
 
-    // Real Firebase Firestore listeners — strictly live DB, zero silent static fallback
+    // Real Firebase Firestore listeners — strictly live DB with fast failure guard
     const db = services.db;
     const unsubs: Array<() => void> = [];
+    let settled = false;
 
     queueMicrotask(() => {
       setFirebaseProjectId(services.projectId);
@@ -360,7 +377,24 @@ export function RoamStoreProvider({ children }: { children: React.ReactNode }) {
       setFirebaseError(null);
     });
 
+    const fallbackToLocal = (errMsg?: string) => {
+      if (settled) return;
+      settled = true;
+      if (errMsg) setFirebaseError(errMsg);
+      setFirebaseConnected(false);
+      setDataSource("local");
+      setData(readLocalPersisted());
+      setReady(true);
+    };
+
+    const connectTimer = setTimeout(() => {
+      fallbackToLocal("Firestore connection timed out.");
+    }, 3500);
+
     const markSynced = () => {
+      settled = true;
+      clearTimeout(connectTimer);
+      setFirebaseConnected(true);
       setDataSource("firebase");
       setLastSyncedAt(new Date().toLocaleTimeString("en-IN"));
       setReady(true);
@@ -375,8 +409,8 @@ export function RoamStoreProvider({ children }: { children: React.ReactNode }) {
           markSynced();
         },
         (err) => {
-          setFirebaseError(err.message);
-          setReady(true);
+          clearTimeout(connectTimer);
+          fallbackToLocal(err.message);
         }
       )
     );
@@ -390,7 +424,9 @@ export function RoamStoreProvider({ children }: { children: React.ReactNode }) {
           setData((prev) => ({ ...prev, bookings: items }));
           markSynced();
         },
-        (err) => setFirebaseError(err.message)
+        (err) => {
+          setFirebaseError(err.message);
+        }
       )
     );
     unsubs.push(
@@ -464,6 +500,7 @@ export function RoamStoreProvider({ children }: { children: React.ReactNode }) {
     }
 
     return () => {
+      clearTimeout(connectTimer);
       unsubs.forEach((u) => u());
       authUnsub();
     };

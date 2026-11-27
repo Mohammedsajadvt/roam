@@ -86,10 +86,15 @@ async function fetchCollection(
   items: Record<string, unknown>[];
   error?: string;
 }> {
-  const keyParam = apiKey ? `?key=${encodeURIComponent(apiKey)}` : "";
+  const cleanKey =
+    apiKey && !apiKey.toLowerCase().startsWith("your_") ? apiKey : undefined;
+  const keyParam = cleanKey ? `?key=${encodeURIComponent(cleanKey)}` : "";
   const url = `${firestoreBase(projectId)}/${collectionName}${keyParam}`;
   try {
-    const res = await fetch(url, { cache: "no-store" });
+    const res = await fetch(url, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(3500),
+    });
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
       const message =

@@ -67,7 +67,26 @@ export function getActiveFirebaseConfig(): FirebaseRuntimeConfig {
 
 export function isFirebaseConfigured(): boolean {
   const cfg = getActiveFirebaseConfig();
-  return Boolean(cfg.apiKey && cfg.projectId && cfg.appId);
+  return isValidConfig(cfg);
+}
+
+function isPlaceholder(val: string | undefined): boolean {
+  if (!val) return true;
+  const v = val.trim().toLowerCase();
+  return (
+    v === "" ||
+    v.startsWith("your_") ||
+    v.includes("placeholder") ||
+    v === "undefined"
+  );
+}
+
+function isValidConfig(cfg: FirebaseRuntimeConfig): boolean {
+  return (
+    !isPlaceholder(cfg.apiKey) &&
+    !isPlaceholder(cfg.projectId) &&
+    !isPlaceholder(cfg.appId)
+  );
 }
 
 let cachedApp: FirebaseApp | null = null;
@@ -82,7 +101,7 @@ export function getFirebaseServices(): {
   projectId: string;
 } {
   const cfg = getActiveFirebaseConfig();
-  if (!cfg.apiKey || !cfg.projectId || !cfg.appId) {
+  if (!isValidConfig(cfg)) {
     return {
       app: null,
       db: null,
