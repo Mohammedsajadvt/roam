@@ -1,26 +1,63 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --roam-bg: #f6f8f6;
+  --roam-surface: #ffffff;
+  --roam-border: #dfe5de;
+  --roam-forest: #194c3b;
+  --roam-forest-hover: #133b2e;
+  --roam-forest-soft: #285a46;
+  --roam-forest-badge: #32604c;
+  --roam-lime: #d8f36a;
+  --roam-ink: #192e27;
+  --roam-muted: #6b7871;
+  --roam-sage-pill: #f0f3ee;
+  --roam-sage-banner: #e9eee5;
+  --roam-sage-bar: #d9e4cf;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-background: var(--roam-bg);
+  --color-foreground: var(--roam-ink);
+  --font-sans: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: #f6f8f6;
+  color: #192e27;
+  font-family: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Custom range slider thumbs for the Figma daily budget control */
+input[type="range"].roam-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  pointer-events: none;
+}
+
+input[type="range"].roam-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: auto;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #194c3b;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(25, 46, 39, 0.25);
+  cursor: pointer;
+}
+
+input[type="range"].roam-range::-moz-range-thumb {
+  pointer-events: auto;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #194c3b;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(25, 46, 39, 0.25);
+  cursor: pointer;
 }
